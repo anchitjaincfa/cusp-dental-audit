@@ -8,8 +8,7 @@ const steps:Step[]=["practice","bills","review","analysis","report"];
 const stageCopy=["Reading fictional invoice fields","Normalizing recurring costs","Checking capability overlap","Applying safety rules","Reconciling the one-page plan"];
 const presets=[
  {id:"solo",name:"Solo practice",detail:"1 provider, 1 location",providers:1},
- {id:"growing",name:"Growing practice",detail:"3 providers, 1 location",providers:3},
- {id:"group",name:"Small group",detail:"6 providers, 2 locations",providers:6}
+ {id:"growing",name:"Growing practice",detail:"3 providers, 1 location",providers:3}
 ] as const;
 
 function Icon({name}:{name:"arrow"|"check"|"shield"|"file"}){
@@ -85,7 +84,7 @@ export default function Home(){
    {step==="review"&&<>
     <header className="flow-title"><p className="eyebrow">Step 3 of 3</p><h1>Review the simulated extraction.</h1><p>Only bounded controls are available. Nothing is stored, sent, tracked, or placed in the URL.</p></header>
     <div className="spend-strip"><div><span>Included spend</span><b>{formatCents(report.currentCents)}/mo</b></div><div><span>Included tools</span><b>{subscriptions.filter((item)=>item.included).length}</b></div><div><span>Scenario</span><b>{presets.find((item)=>item.id===preset)?.name}</b></div></div>
-    <div className="sub-table" role="table" aria-label="Fictional subscriptions"><div className="sub-head" role="row"><span>Include</span><span>Vendor and plan</span><span>Safety</span><span>Seats</span><span>Monthly</span></div>{subscriptions.map((item)=><div className={item.included?"sub-row":"sub-row excluded"} role="row" key={item.id}><span><label className="switch"><input type="checkbox" checked={item.included} onChange={()=>toggle(item.id)} aria-label={"Include "+item.vendor}/><i/></label></span><span><b>{item.vendor}</b><small>{item.product} / {item.category}</small></span><span><em className={item.critical?"review-tag":"standard-tag"}>{item.critical?"Review only":"Standard"}</em></span><span className="seat-value">{item.seats}</span><strong>{formatCents(item.monthlyCents)}</strong></div>)}</div>
+    <div className="sub-table" role="table" aria-label="Fictional subscriptions"><div className="sub-head" role="row"><span role="columnheader">Include</span><span role="columnheader">Vendor and plan</span><span role="columnheader">Safety</span><span role="columnheader">Seats</span><span role="columnheader">Monthly</span></div>{subscriptions.map((item)=><div className={item.included?"sub-row":"sub-row excluded"} role="row" key={item.id}><span role="cell"><label className="switch"><input type="checkbox" checked={item.included} onChange={()=>toggle(item.id)} aria-label={"Include "+item.vendor}/><i/></label></span><span role="cell"><b>{item.vendor}</b><small>{item.product} / {item.category}</small></span><span role="cell"><em className={item.critical?"review-tag":"standard-tag"}>{item.critical?"Review only":"Standard"}</em></span><span role="cell" className="seat-value">{item.seats}</span><strong role="cell">{formatCents(item.monthlyCents)}</strong></div>)}</div>
     <Actions back={()=>setStep("bills")} next={()=>setStep("analysis")} label="Run simulated analysis" disabled={subscriptions.filter((item)=>item.included).length<2}/>
    </>}
   </section>}
