@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {buildAudit,formatCents,seedSubscriptions} from "../lib/audit";
+import {buildAudit,formatCents,seedSubscriptions} from "../lib/audit.ts";
 
 test("seed report reconciles in integer cents",()=>{
  const report=buildAudit(seedSubscriptions);
