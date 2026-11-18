@@ -1,0 +1,1 @@
+export default function Home(){return <main style={{maxWidth:720,margin:"0 auto",padding:"80px 24px"}}><p>Fictional product demonstration</p><h1>Cusp</h1><p>A simulated software-savings audit for independent dental practices. No uploads, real vendor data, or patient information are accepted.</p></main>}
