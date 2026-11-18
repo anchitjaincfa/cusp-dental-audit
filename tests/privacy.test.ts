@@ -20,7 +20,7 @@ test("simulated-data and professional-advice notices ship in the UI",()=>{
 });
 
 test("report values are derived rather than hard-coded",()=>{
- for(const required of ["grossCents","costsCents","counted.length","best?.savingsCents","report.savingsCents"]){
+ for(const required of ["grossCents","costsCents","counted.length","best.savingsCents","report.savingsCents"]){
   assert.equal(page.includes(required),true,"missing derived report binding: "+required);
  }
 });
