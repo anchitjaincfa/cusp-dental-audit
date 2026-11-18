@@ -23,6 +23,10 @@ export default function Home(){
  const[subscriptions,setSubscriptions]=useState<Subscription[]>(seedSubscriptions);
  const[stage,setStage]=useState(0);
  const report=useMemo(()=>buildAudit(subscriptions),[subscriptions]);
+ const counted=report.findings.filter((item)=>item.savingsCents>0);
+ const grossCents=counted.reduce((sum,item)=>sum+item.grossSavingsCents,0);
+ const costsCents=counted.reduce((sum,item)=>sum+item.costsCents,0);
+ const best=counted.reduce<Finding|undefined>((top,item)=>!top||item.savingsCents>top.savingsCents?item:top,undefined);
  const active=steps.indexOf(step);
 
  useEffect(()=>{
@@ -38,8 +42,7 @@ export default function Home(){
 
  function reset(){setSubscriptions(seedSubscriptions);setPreset("solo");setStage(0);setStep("home");}
  function toggle(id:string){setSubscriptions((items)=>items.map((item)=>item.id===id?{...item,included:!item.included}:item));}
- function seats(id:string,delta:number){setSubscriptions((items)=>items.map((item)=>item.id===id?{...item,seats:Math.max(1,Math.min(30,item.seats+delta))}:item));}
-
+ 
  return <main id="main">
   <a className="skip" href="#content">Skip to content</a>
   <header className="topbar">
@@ -82,7 +85,7 @@ export default function Home(){
    {step==="review"&&<>
     <header className="flow-title"><p className="eyebrow">Step 3 of 3</p><h1>Review the simulated extraction.</h1><p>Only bounded controls are available. Nothing is stored, sent, tracked, or placed in the URL.</p></header>
     <div className="spend-strip"><div><span>Included spend</span><b>{formatCents(report.currentCents)}/mo</b></div><div><span>Included tools</span><b>{subscriptions.filter((item)=>item.included).length}</b></div><div><span>Scenario</span><b>{presets.find((item)=>item.id===preset)?.name}</b></div></div>
-    <div className="sub-table" role="table" aria-label="Fictional subscriptions"><div className="sub-head" role="row"><span>Include</span><span>Vendor and plan</span><span>Safety</span><span>Seats</span><span>Monthly</span></div>{subscriptions.map((item)=><div className={item.included?"sub-row":"sub-row excluded"} role="row" key={item.id}><span><label className="switch"><input type="checkbox" checked={item.included} onChange={()=>toggle(item.id)} aria-label={"Include "+item.vendor}/><i/></label></span><span><b>{item.vendor}</b><small>{item.product} / {item.category}</small></span><span><em className={item.critical?"review-tag":"standard-tag"}>{item.critical?"Review only":"Standard"}</em></span><span className="stepper"><button onClick={()=>seats(item.id,-1)} disabled={!item.included||item.seats===1} aria-label={"Decrease seats for "+item.vendor}>-</button><output>{item.seats}</output><button onClick={()=>seats(item.id,1)} disabled={!item.included||item.seats===30} aria-label={"Increase seats for "+item.vendor}>+</button></span><strong>{formatCents(item.monthlyCents)}</strong></div>)}</div>
+    <div className="sub-table" role="table" aria-label="Fictional subscriptions"><div className="sub-head" role="row"><span>Include</span><span>Vendor and plan</span><span>Safety</span><span>Seats</span><span>Monthly</span></div>{subscriptions.map((item)=><div className={item.included?"sub-row":"sub-row excluded"} role="row" key={item.id}><span><label className="switch"><input type="checkbox" checked={item.included} onChange={()=>toggle(item.id)} aria-label={"Include "+item.vendor}/><i/></label></span><span><b>{item.vendor}</b><small>{item.product} / {item.category}</small></span><span><em className={item.critical?"review-tag":"standard-tag"}>{item.critical?"Review only":"Standard"}</em></span><span className="seat-value">{item.seats}</span><strong>{formatCents(item.monthlyCents)}</strong></div>)}</div>
     <Actions back={()=>setStep("bills")} next={()=>setStep("analysis")} label="Run simulated analysis" disabled={subscriptions.filter((item)=>item.included).length<2}/>
    </>}
   </section>}
@@ -99,9 +102,9 @@ export default function Home(){
     <div className="fiction-banner">FICTIONAL DATA / SIMULATED ANALYSIS / NOT PROFESSIONAL ADVICE</div>
     <header className="report-head"><div><p>SOFTWARE SAVINGS AUDIT</p><h1>{presets.find((item)=>item.id===preset)?.name} sample</h1><span>Prepared Nov 17, 2026 by Cusp</span></div><div className="monogram">C</div></header>
     <section className="metrics"><div><span>Current spend</span><b>{formatCents(report.currentCents)}</b><small>per month</small></div><div className="highlight"><span>Counted savings</span><b>{formatCents(report.savingsCents)}</b><small>per month, net modeled costs</small></div><div><span>Annual opportunity</span><b>{formatCents(report.annualSavingsCents)}</b><small>deterministic estimate</small></div></section>
-    <section className="best"><span>BEST NEXT MOVE</span><div><h2>Start with a reversible tier change.</h2><p>The two highest-confidence actions reduce back-office spend without touching a clinical or patient-data workflow.</p></div><b>{formatCents(11900)}/mo</b></section>
-    <section className="findings"><div className="section-title"><div><span>PRIORITIZED PLAN</span><h2>Five findings. Three count toward savings.</h2></div><p>Every amount reconciles to a line item. Critical systems stay review-only and add zero dollars.</p></div>{(["Do now","Review","Keep"] as const).map((group)=><div className="finding-group" key={group}><h3>{group}</h3>{report.findings.filter((item)=>item.group===group).map((finding)=><FindingCard key={finding.id} finding={finding}/>)}</div>)}</section>
-    <section className="reconcile"><div><span>Gross modeled savings</span><b>{formatCents(20200)}</b></div><div><span>Modeled transition costs</span><b>-{formatCents(1200)}</b></div><div><span>Counted monthly savings</span><b>{formatCents(report.savingsCents)}</b></div></section>
+    <section className="best"><span>BEST NEXT MOVE</span><div><h2>{best?.title??"No counted action in this scenario"}</h2><p>{best?.action??"Re-include a standard fictional tool to see a counted opportunity. Critical systems remain review-only."}</p></div><b>{best?formatCents(best.savingsCents)+"/mo":"$0"}</b></section>
+    <section className="findings"><div className="section-title"><div><span>PRIORITIZED PLAN</span><h2>{report.findings.length} findings. {counted.length} count toward savings.</h2></div><p>Every amount reconciles to a line item. Critical systems stay review-only and add zero dollars.</p></div>{(["Do now","Review","Keep"] as const).map((group)=><div className="finding-group" key={group}><h3>{group}</h3>{report.findings.filter((item)=>item.group===group).map((finding)=><FindingCard key={finding.id} finding={finding}/>)}</div>)}</section>
+    <section className="reconcile"><div><span>Gross modeled savings</span><b>{formatCents(grossCents)}</b></div><div><span>Modeled transition costs</span><b>-{formatCents(costsCents)}</b></div><div><span>Counted monthly savings</span><b>{formatCents(report.savingsCents)}</b></div></section>
     <footer className="report-foot"><Icon name="shield"/><p><b>Fictional demonstration.</b> Vendor names, invoices, prices, evidence, and savings are invented. Cusp does not certify HIPAA compliance and does not provide legal, clinical, security, accounting, or procurement advice. Verify contracts, data migration, retention, security controls, configurations, and any required business associate agreement before acting.</p></footer>
     <div className="print-notice">Cusp fictional demonstration. Not legal, clinical, security, financial, procurement, or HIPAA-compliance advice.</div>
    </article>
